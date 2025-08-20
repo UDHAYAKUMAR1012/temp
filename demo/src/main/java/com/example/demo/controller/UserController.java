@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.HashMap;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
@@ -50,6 +52,29 @@ public class UserController {
         Optional<User> user = userService.getUserByEmail(email);
         return user.map(ResponseEntity::ok)
                    .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    // POST - Login (username or email)
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody Map<String, String> credentials) {
+        String usernameOrEmail = credentials.get("usernameOrEmail");
+        if (usernameOrEmail == null || usernameOrEmail.isBlank()) {
+            return ResponseEntity.badRequest().body("usernameOrEmail is required");
+        }
+        Optional<User> user = userService.getUserByUsername(usernameOrEmail);
+        if (user.isEmpty()) {
+            user = userService.getUserByEmail(usernameOrEmail);
+        }
+        if (user.isEmpty()) {
+            return ResponseEntity.status(401).body("Invalid credentials");
+        }
+        User u = user.get();
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("id", u.getId());
+        payload.put("username", u.getUsername());
+        payload.put("email", u.getEmail());
+        payload.put("role", u.getRole());
+        return ResponseEntity.ok(payload);
     }
 
     // PUT - Update last login
